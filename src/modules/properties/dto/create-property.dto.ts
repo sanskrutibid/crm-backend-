@@ -336,7 +336,7 @@ export class CreatePropertyDto {
   })
   @IsString()
   @IsOptional()
-  
+  taluka?: string;
 
   @ApiPropertyOptional({
     example: 'Irrigation',
@@ -845,9 +845,20 @@ export class CreatePropertyDto {
   @IsOptional()
   availabilityPossession?: string;
 
+  // ---- Possession (dropdown + conditional date picker) ----
+  @ApiPropertyOptional({
+    example: 'Specify Time',
+    description:
+      'Possession dropdown value: "Immediately/Ready to Move" or "Specify Time"',
+  })
+  @IsString()
+  @IsOptional()
+  possessionStatus?: string;
+
   @ApiPropertyOptional({
     example: '2026-06-15',
-    description: 'Possession handover date',
+    description:
+      'Possession date (shown only when possessionStatus is "Specify Time"), format YYYY-MM-DD',
   })
   @IsString()
   @IsOptional()
