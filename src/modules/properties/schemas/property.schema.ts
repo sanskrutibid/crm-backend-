@@ -217,7 +217,6 @@ export class Property {
   @Prop({ required: false, trim: true })
   city?: string;
 
-
   @Prop({ required: false, trim: true })
   locality?: string;
 
@@ -374,6 +373,13 @@ export class Property {
   @Prop({ required: false, trim: true })
   propertyOnFloor?: string;
 
+  // ---- NEW: Structural Features - heights (range text, e.g. "6 - 10 Ft") ----
+  @Prop({ required: false, trim: true })
+  floorToCeilingHeight?: string;
+
+  @Prop({ required: false, trim: true })
+  floorToBeamBottomHeight?: string;
+
   @Prop({ required: false, trim: true })
   flooring?: string;
 
@@ -400,6 +406,10 @@ export class Property {
 
   @Prop({ required: false, trim: true })
   availabilityPossession?: string;
+
+  // ---- Possession (dropdown + conditional date picker) ----
+  @Prop({ required: false, trim: true })
+  possessionStatus?: string;
 
   @Prop({ required: false, trim: true })
   possessionDate?: string;

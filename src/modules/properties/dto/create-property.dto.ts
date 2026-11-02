@@ -772,6 +772,23 @@ export class CreatePropertyDto {
   @IsOptional()
   propertyOnFloor?: string;
 
+  // ---- NEW: Structural Features - heights (range text, e.g. "6 - 10 Ft") ----
+  @ApiPropertyOptional({
+    example: '6 - 10 Ft',
+    description: 'Floor to Ceiling Height (range text, 1 - 5 Ft ... 20+ Ft)',
+  })
+  @IsString()
+  @IsOptional()
+  floorToCeilingHeight?: string;
+
+  @ApiPropertyOptional({
+    example: '11 - 15 Ft',
+    description: 'Floor to Beam Bottom Height (range text, 1 - 5 Ft ... 20+ Ft)',
+  })
+  @IsString()
+  @IsOptional()
+  floorToBeamBottomHeight?: string;
+
   @ApiPropertyOptional({
     example: 'Vitrified Tiles',
     description: 'Type of flooring',
