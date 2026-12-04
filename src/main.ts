@@ -39,18 +39,18 @@ async function bootstrap() {
   });
   await app.register(compress);
 
+  // Enable CORS (static uploads se PEHLE, taaki share ke time file fetch ho sake)
+  app.enableCors({
+    origin: '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
+
   // Serve static files from uploads directory
   await app.register(fastifyStatic, {
     root: join(process.cwd(), 'uploads'),
     prefix: '/uploads/',
     decorateReply: false,
-  });
-
-  // Enable CORS for frontend API calls (essential for localhost port cross-talk)
-  app.enableCors({
-    origin: '*',
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    credentials: true,
   });
 
   // Rate Limiting
