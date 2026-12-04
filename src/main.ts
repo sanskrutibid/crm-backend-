@@ -26,6 +26,7 @@ async function bootstrap() {
     AppModule,
     new FastifyAdapter({
       logger: false,
+      trustProxy: true, // CHANGED: nginx ke peeche asli client IP use karo
       bodyLimit: 262144000, // 250MB for photo & video uploads
     }),
   );
@@ -54,7 +55,7 @@ async function bootstrap() {
 
   // Rate Limiting
   await app.register(rateLimit, {
-    max: 100,
+    max: 1000, // CHANGED: pehle 100 tha
     timeWindow: '1 minute',
   });
 
