@@ -9,17 +9,12 @@ import {
   UseGuards,
   Query,
 } from '@nestjs/common';
-
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-
 import { EmployeesService } from './employees.service';
-
 import { CreateEmployeeDto } from './dto/create-employee.dto';
-
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
-
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-
+import { OwnerGuard } from '../auth/guards/owner.guard';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
 
 @ApiTags('Employees')
@@ -29,7 +24,7 @@ export class EmployeesController {
   constructor(private readonly employeesService: EmployeesService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'Create a new employee' })
   @ResponseMessage('Employee created successfully')
   async create(@Body() createEmployeeDto: CreateEmployeeDto) {
@@ -66,18 +61,10 @@ export class EmployeesController {
     return { nextId };
   }
 
-  /*
-   * IMPORTANT:
-   * This route MUST be above @Get(':id').
-   *
-   * It gets employee names directly from the Employee collection
-   * for the Opportunity Source dropdown.
-   */
+  // Ye route @Get(':id') se upar hi rehna chahiye
   @Get('source-options')
   @UseGuards(JwtAuthGuard)
-  @ApiOperation({
-    summary: 'Retrieve employees for the Source dropdown',
-  })
+  @ApiOperation({ summary: 'Retrieve employees for the Source dropdown' })
   @ResponseMessage('Employee source options retrieved successfully')
   async findSourceOptions() {
     return this.employeesService.findSourceOptions();
@@ -94,21 +81,27 @@ export class EmployeesController {
   }
 
   @Put(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'Update employee details' })
   @ResponseMessage('Employee updated successfully')
   async update(
     @Param('id') id: string,
     @Body() updateEmployeeDto: UpdateEmployeeDto,
   ) {
-    return this.employeesService.update(id, updateEmployeeDto);
+    const dto: any = { ...updateEmployeeDto };
+
+    // Password khali ho to purana password hi rahega
+    if (!dto.password) {
+      delete dto.password;
+      delete dto.confirmPassword;
+    }
+
+    return this.employeesService.update(id, dto);
   }
 
   @Put(':id/status')
-  @UseGuards(JwtAuthGuard)
-  @ApiOperation({
-    summary: 'Update employee status (Active/Inactive)',
-  })
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @ApiOperation({ summary: 'Update employee status (Active/Inactive)' })
   @ResponseMessage('Employee status updated successfully')
   async updateStatus(
     @Param('id') id: string,
@@ -118,7 +111,7 @@ export class EmployeesController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'Delete/Remove an employee' })
   @ResponseMessage('Employee deleted successfully')
   async remove(@Param('id') id: string) {

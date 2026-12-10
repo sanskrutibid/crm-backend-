@@ -7,10 +7,12 @@ import {
   Body,
   Param,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OwnerGuard } from '../auth/guards/owner.guard';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
 
 @ApiTags('Users')
@@ -28,7 +30,7 @@ export class UsersController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'Create a new system user' })
   @ResponseMessage('User created successfully')
   async create(
@@ -42,16 +44,14 @@ export class UsersController {
       customPermissions?: Record<string, boolean>;
     },
   ) {
-    // Set a default password if not provided
-    const password = body.password || 'CrmUser123!';
-    return this.usersService.create({
-      ...body,
-      password,
-    });
+    if (!body.password || body.password.length < 8) {
+      throw new BadRequestException('Password must be at least 8 characters');
+    }
+    return this.usersService.create({ ...body, password: body.password });
   }
 
   @Put(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'Modify an existing user details or permissions' })
   @ResponseMessage('User updated successfully')
   async update(
@@ -71,7 +71,7 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @ApiOperation({ summary: 'De-register a system user' })
   @ResponseMessage('User deleted successfully')
   async delete(@Param('id') id: string) {
@@ -80,6 +80,7 @@ export class UsersController {
   }
 
   @Get('agents')
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Retrieve all users with AGENT role' })
   @ResponseMessage('Agents retrieved successfully')
   async getAgents() {

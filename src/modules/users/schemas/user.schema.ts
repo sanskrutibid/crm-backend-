@@ -43,6 +43,10 @@ export class User {
   @Prop({ default: true })
   isActive: boolean;
 
+  // true = user sign up kar chuka hai
+  @Prop({ default: false })
+  isRegistered: boolean;
+
   @Prop({ trim: true })
   googleRefreshToken?: string;
 

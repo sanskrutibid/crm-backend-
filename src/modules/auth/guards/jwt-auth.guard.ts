@@ -19,21 +19,21 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Authentication token is missing');
     }
 
+    const secret = this.configService.get<string>('JWT_SECRET');
+    if (!secret) {
+      throw new UnauthorizedException('Server auth is not configured');
+    }
+
     try {
-      const secret =
-        this.configService.get<string>('JWT_SECRET') || 'your_secret_key';
       const payload = jwt.verify(token, secret) as any;
 
-      // Attach user credentials to the request
       request['user'] = {
         id: payload.sub,
         email: payload.email,
         role: payload.role,
       };
     } catch (err) {
-      throw new UnauthorizedException(
-        'Invalid or expired authentication token',
-      );
+      throw new UnauthorizedException('Invalid or expired authentication token');
     }
 
     return true;
