@@ -143,6 +143,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        isOwner: this.usersService.isOwnerEmail(user.email),
+        tabAccess: this.usersService.getTabAccess(user),
       },
       accessToken: token,
     };

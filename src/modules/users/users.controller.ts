@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   BadRequestException,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
@@ -27,6 +28,36 @@ export class UsersController {
   @ResponseMessage('Users retrieved successfully')
   async findAll() {
     return this.usersService.findAll();
+  }
+
+  // ===== Tab access (owner permission screen) =====
+
+  @Get('me/access')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Logged-in user ka owner flag aur allowed tabs' })
+  @ResponseMessage('Access retrieved successfully')
+  async myAccess(@Req() req: any) {
+    return this.usersService.getMyAccess(req.user?.email);
+  }
+
+  @Get('permissions/list')
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @ApiOperation({ summary: 'Owner: employees (with employee ID) aur unka tab access' })
+  @ResponseMessage('Permissions retrieved successfully')
+  async listPermissions() {
+    return this.usersService.listEmployeesWithAccess();
+  }
+
+  @Put('permissions/employee/:employeeId')
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @ApiOperation({ summary: 'Owner: kisi employee ko modules/sub-modules ka access dena' })
+  @ResponseMessage('Tab access saved successfully')
+  async saveEmployeeTabs(
+    @Req() req: any,
+    @Param('employeeId') employeeId: string,
+    @Body() body: { tabs: string[] },
+  ) {
+    return this.usersService.setEmployeeTabAccess(req.user?.email, employeeId, body.tabs);
   }
 
   @Post()
