@@ -156,6 +156,10 @@ export class Employee {
 
   @Prop({ trim: true, default: '' })
   password?: string;
+
+  // Owner jo tabs allow karega
+  @Prop({ type: [String], default: [] })
+  tabAccess?: string[];
 }
 
 export const EmployeeSchema = SchemaFactory.createForClass(Employee);

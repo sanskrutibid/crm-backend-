@@ -56,6 +56,7 @@ import { GoogleCalendarModule } from './modules/google-calendar/google-calendar.
  * GET  /api/v1/cities
  * POST /api/v1/cities/sync
  */
+import { TabAccessModule } from './modules/tab-access/tab-access.module';
 import { CitiesModule } from './modules/cities/cities.module';
 
 @Module({
@@ -158,6 +159,7 @@ import { CitiesModule } from './modules/cities/cities.module';
     PropertyTypesModule,
     MatchmakingModule,
     GoogleCalendarModule,
+    TabAccessModule,
   ],
 
   controllers: [
