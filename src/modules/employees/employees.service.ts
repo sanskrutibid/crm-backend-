@@ -664,7 +664,8 @@ export class EmployeesService {
               lastName:
                 saved.lastName || '',
 
-              role: userRole,
+              // [CHANGED] role yahan overwrite nahi hota - role sirf owner
+              // Admin Access screen se assign karta hai.
 
               isActive:
                 saved.status === 'Active',

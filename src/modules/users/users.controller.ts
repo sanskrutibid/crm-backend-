@@ -42,22 +42,22 @@ export class UsersController {
 
   @Get('permissions/list')
   @UseGuards(JwtAuthGuard, OwnerGuard)
-  @ApiOperation({ summary: 'Owner: employees (with employee ID) aur unka tab access' })
-  @ResponseMessage('Permissions retrieved successfully')
+  @ApiOperation({ summary: 'Owner: employees (name + employee ID) aur unka role' })
+  @ResponseMessage('Employees retrieved successfully')
   async listPermissions() {
-    return this.usersService.listEmployeesWithAccess();
+    return this.usersService.listEmployeesWithRole();
   }
 
-  @Put('permissions/employee/:employeeId')
+  @Put('permissions/employee/:employeeId/role')
   @UseGuards(JwtAuthGuard, OwnerGuard)
-  @ApiOperation({ summary: 'Owner: kisi employee ko modules/sub-modules ka access dena' })
-  @ResponseMessage('Tab access saved successfully')
-  async saveEmployeeTabs(
+  @ApiOperation({ summary: 'Owner: employee ko role assign karna (tabs role se aate hain)' })
+  @ResponseMessage('Role assigned successfully')
+  async assignRole(
     @Req() req: any,
     @Param('employeeId') employeeId: string,
-    @Body() body: { tabs: string[] },
+    @Body() body: { role: string },
   ) {
-    return this.usersService.setEmployeeTabAccess(req.user?.email, employeeId, body.tabs);
+    return this.usersService.setEmployeeRole(req.user?.email, employeeId, body.role);
   }
 
   @Post()

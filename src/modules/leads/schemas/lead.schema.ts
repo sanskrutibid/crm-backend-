@@ -180,6 +180,59 @@ export class Lead {
 
   @Prop({ trim: true })
   googleEventId?: string;
+
+  // ==========================================
+  // 4. LEADS DASHBOARD (NEW) — sab fields optional,
+  //    purane pages / dashboard / reports par koi asar nahi.
+  // ==========================================
+  @Prop({ trim: true, index: true, unique: true, sparse: true })
+  leadCode?: string; // "LD-10001"
+
+  // 14-value dashboard status (New, Positive, Negative, Follow-up Required ...)
+  // Purana `status` (In Progress / Won / Lost) alag rehta hai aur sync hota hai.
+  @Prop({ trim: true, default: 'New', index: true })
+  leadStage: string;
+
+  @Prop({ trim: true, default: '' })
+  dashOutcome?: string;
+
+  // state, pref, req, seg, ptype, loc, prj, minB, maxB, bhk, size, purpose, poss, loan, note
+  @Prop({ type: MongooseSchema.Types.Mixed, default: {} })
+  dashProfile: Record<string, any>;
+
+  @Prop({ type: MongooseSchema.Types.Mixed, default: {} })
+  customFields: Record<string, string>;
+
+  // { req:boolean, date:'YYYY-MM-DD', time:'HH:mm', emp:userKey, rem:string }
+  @Prop({ type: MongooseSchema.Types.Mixed, default: { req: false } })
+  dashFollowup: Record<string, any>;
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  followupHistory: any[];
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  remarks: any[];
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  leadDocuments: any[];
+
+  @Prop({
+    type: [String],
+    default: [
+      'KYC Documents', 'Aadhaar Card', 'PAN Card', 'Property Documents',
+      'Payment Proof', 'Agreement', 'Other Documents',
+    ],
+  })
+  docFolders: string[];
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  assignmentHistory: any[]; // [{d, f, t, by}]
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  callLogs: any[]; // sirf telephony webhook se aayega
+
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  activityLog: any[]; // [{type, by, ts, text}]
 }
 
 export const LeadSchema = SchemaFactory.createForClass(Lead);

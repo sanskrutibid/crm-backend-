@@ -11,6 +11,19 @@ import {
   LeadConversionLog,
   LeadConversionLogSchema,
 } from './schemas/lead-conversion-log.schema';
+import { Employee, EmployeeSchema } from '../employees/schemas/employee.schema';
+import { Branch, BranchSchema } from '../branches/schemas/branch.schema';
+import {
+  LeadDashboardConfig,
+  LeadDashboardConfigSchema,
+} from './schemas/lead-dashboard-config.schema';
+import {
+  LeadImportLog,
+  LeadImportLogSchema,
+} from './schemas/lead-import-log.schema';
+import { UsersModule } from '../users/users.module';
+import { LeadsDashboardController } from './leads-dashboard.controller';
+import { LeadsDashboardService } from './leads-dashboard.service';
 import { LeadsController } from './leads.controller';
 import { LeadsService } from './leads.service';
 import { LeadsAIService } from './leads-ai.service';
@@ -29,6 +42,10 @@ import { GoogleCalendarModule } from '../google-calendar/google-calendar.module'
       { name: User.name, schema: UserSchema },
       { name: SiteVisit.name, schema: SiteVisitSchema },
       { name: LeadConversionLog.name, schema: LeadConversionLogSchema },
+      { name: Employee.name, schema: EmployeeSchema },
+      { name: Branch.name, schema: BranchSchema },
+      { name: LeadDashboardConfig.name, schema: LeadDashboardConfigSchema },
+      { name: LeadImportLog.name, schema: LeadImportLogSchema },
     ]),
     AuthModule,
     ConfigModule,
@@ -36,9 +53,10 @@ import { GoogleCalendarModule } from '../google-calendar/google-calendar.module'
     EmailsModule,
     SmsModule,
     GoogleCalendarModule,
+    UsersModule,
   ],
-  controllers: [LeadsController],
-  providers: [LeadsService, LeadsAIService],
+  controllers: [LeadsController, LeadsDashboardController],
+  providers: [LeadsService, LeadsAIService, LeadsDashboardService],
   exports: [LeadsService, LeadsAIService],
 })
 export class LeadsModule {}

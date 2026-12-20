@@ -10,34 +10,7 @@ import { Model } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
 import { Employee, EmployeeDocument } from '../employees/schemas/employee.schema';
 import { RolesService } from '../roles/roles.service';
-
-// Permission screen ke modules aur sub-modules. Frontend ke permission-modules.ts se same hone chahiye.
-export const PERMISSION_MODULES: Record<string, string[]> = {
-  dashboard: ['home', 'todo', 'geo'],
-  data: ['contacts', 'leads', 'opportunities', 'properties', 'projects', 'sitevisit'],
-  marketing: ['templates', 'campaigns'],
-  office: ['agreements', 'documents', 'reports'],
-  comm: ['mailbox', 'messages'],
-  control: ['security', 'audit', 'setup'],
-  admin: [
-    'dashboard',
-    'employee',
-    'attendance',
-    'leave',
-    'payroll',
-    'document',
-    'assist',
-    'holidays',
-  ],
-};
-
-// e.g. "data.leads"
-export const ALL_PERMISSION_IDS: string[] = Object.entries(PERMISSION_MODULES).flatMap(
-  ([mod, subs]) => subs.map((sub) => `${mod}.${sub}`),
-);
-
-// Mongoose Map keys mein '.' allowed nahi hai, isliye "data.leads" -> "tab_data__leads"
-const toKey = (id: string) => 'tab_' + id.replace('.', '__');
+import { ALL_ACCESS_IDS } from '../roles/access-tree';
 
 @Injectable()
 export class UsersService {
@@ -138,7 +111,7 @@ export class UsersService {
     return { ...rolePermissions, ...customPermissions };
   }
 
-  // ================= OWNER / TAB ACCESS =================
+  // ================= OWNER / ROLE-BASED ACCESS =================
 
   isOwnerEmail(email: string): boolean {
     const clean = String(email || '').trim().toLowerCase();
@@ -150,22 +123,44 @@ export class UsersService {
       .includes(clean);
   }
 
-  /** User ko jin sub-modules ka access mila hai (owner ko sab). e.g. ['data.leads', 'office.reports'] */
-  getTabAccess(user: UserDocument | null): string[] {
-    if (!user) return [];
-    if (this.isOwnerEmail(user.email)) return [...ALL_PERMISSION_IDS];
-    const custom = user.customPermissions
-      ? Object.fromEntries(user.customPermissions)
-      : {};
-    return ALL_PERMISSION_IDS.filter((id) => custom[toKey(id)] === true);
+  /** 'data.leads.leads' -> ['data', 'data.leads', 'data.leads.leads'] (purane includes('data.leads') checks ke liye) */
+  private withAncestors(ids: string[]): string[] {
+    const out = new Set<string>();
+    for (const id of ids) {
+      const base = id.split('#')[0];
+      const parts = base.split('.');
+      for (let i = 1; i <= parts.length; i++) out.add(parts.slice(0, i).join('.'));
+      out.add(id);
+    }
+    return Array.from(out);
   }
 
-  /** Logged-in user ka fresh access (frontend refresh ke liye). */
+  /**
+   * [CHANGED] Ab access employee se nahi, ROLE se aata hai.
+   * SYNC rehta hai (purana code jaise leads-dashboard.service.ts bina badlav chalta hai):
+   *   getTabAccess(user).includes('data.leads')  -> kaam karta hai
+   * Owner -> sab kuch. Baaki -> role ka cached access (30 sec / role save par refresh).
+   */
+  getTabAccess(user: UserDocument | null): string[] {
+    if (!user) return [];
+    if (this.isOwnerEmail(user.email)) return this.withAncestors(ALL_ACCESS_IDS);
+    return this.withAncestors(this.rolesService.getCachedAccess(user.role));
+  }
+
+  /** DB se bilkul fresh (login / me-access / guard yahi use karte hain). Saaf ids, ancestors ke bina. */
+  async getTabAccessFresh(user: UserDocument | null): Promise<string[]> {
+    if (!user) return [];
+    if (this.isOwnerEmail(user.email)) return [...ALL_ACCESS_IDS];
+    return this.rolesService.getAccessByName(user.role);
+  }
+
+  /** Logged-in user ka fresh access (frontend har refresh par lata hai). */
   async getMyAccess(email: string) {
     const user = await this.findByEmail(email);
     return {
       isOwner: this.isOwnerEmail(email),
-      tabAccess: this.getTabAccess(user),
+      role: user?.role || '',
+      tabAccess: await this.getTabAccessFresh(user),
     };
   }
 
@@ -175,8 +170,8 @@ export class UsersService {
       .map((e) => String(e).toLowerCase().trim());
   }
 
-  /** Permission page ke liye: employees (employee ID ke saath) aur unka access. Owner list mein nahi aata. */
-  async listEmployeesWithAccess() {
+  /** Access screen ka "Employees" tab: employee name + employee ID + abhi ka role. Owner list mein nahi aata. */
+  async listEmployeesWithRole() {
     const employees = await this.employeeModel.find().sort({ employeeId: 1 }).exec();
     const result: any[] = [];
 
@@ -188,23 +183,18 @@ export class UsersService {
       result.push({
         employeeId: emp.employeeId,
         name: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(),
-        role: emp.designation || 'Employee',
+        designation: emp.designation || '',
         status: emp.status || 'Active',
-        tabAccess: this.getTabAccess(user),
+        role: user?.role || '',
       });
     }
     return { employees: result };
   }
 
-  /** Owner jis employee ko jo sub-modules de, wahi save hote hain (baaki customPermissions safe rehte hain). */
-  async setEmployeeTabAccess(actorEmail: string, employeeId: string, tabs: string[]) {
-    if (!Array.isArray(tabs)) {
-      throw new BadRequestException('tabs must be an array');
-    }
-    const invalid = tabs.filter((t) => !ALL_PERMISSION_IDS.includes(t));
-    if (invalid.length) {
-      throw new BadRequestException(`Invalid permissions: ${invalid.join(', ')}`);
-    }
+  /** Owner employee ko ek ROLE assign karta hai. Tabs us role se aate hain. */
+  async setEmployeeRole(actorEmail: string, employeeId: string, roleName: string) {
+    const role = await this.rolesService.findByName(String(roleName || '').trim());
+    if (!role) throw new NotFoundException('Role not found');
 
     const emp = await this.employeeModel.findOne({ employeeId }).exec();
     if (!emp) throw new NotFoundException('Employee not found');
@@ -212,36 +202,26 @@ export class UsersService {
     const emails = this.employeeEmails(emp);
     const actor = String(actorEmail || '').toLowerCase().trim();
     if (emails.includes(actor)) {
-      throw new ForbiddenException('You cannot change your own permissions.');
+      throw new ForbiddenException('You cannot change your own role.');
     }
     if (emails.some((e) => this.isOwnerEmail(e))) {
-      throw new ForbiddenException('Owner permissions cannot be changed.');
+      throw new ForbiddenException('Owner access cannot be changed.');
     }
 
-    // Employee ne abhi tak login nahi kiya to user record yahin bana dete hain
     let user = await this.userModel.findOne({ email: { $in: emails } }).exec();
     if (!user) {
       user = new this.userModel({
         email: emails[0],
         firstName: emp.firstName || 'Unknown',
         lastName: emp.lastName || '',
-        role: 'Agent/Broker',
+        role: role.name,
         customPermissions: new Map(),
       });
+    } else {
+      user.role = role.name;
     }
-
-    const current = user.customPermissions
-      ? Object.fromEntries(user.customPermissions)
-      : {};
-    for (const id of ALL_PERMISSION_IDS) {
-      current[toKey(id)] = tabs.includes(id);
-    }
-    user.customPermissions = new Map(Object.entries(current));
     await user.save();
 
-    return {
-      employeeId: emp.employeeId,
-      tabAccess: this.getTabAccess(user),
-    };
+    return { employeeId: emp.employeeId, role: user.role, tabAccess: await this.getTabAccessFresh(user) };
   }
 }

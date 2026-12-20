@@ -48,6 +48,7 @@ import { EmployeeDocumentsModule } from './modules/employee-documents/employee-d
 import { PayrollModule } from './modules/payroll/payroll.module';
 import { LeavesModule } from './modules/leaves/leaves.module';
 import { GoogleCalendarModule } from './modules/google-calendar/google-calendar.module';
+import { KpiDashboardModule } from './modules/kpi-dashboard/kpi-dashboard.module';
 
 /**
  * Cities Module
@@ -130,6 +131,7 @@ import { CitiesModule } from './modules/cities/cities.module';
     EmailsModule,
     SmsModule,
     DashboardModule,
+    KpiDashboardModule,
     HistoriesModule,
     LoginHistoryModule,
     DatabackupModule,
