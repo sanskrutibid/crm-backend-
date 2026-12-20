@@ -1,3 +1,4 @@
+
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { UsersModule } from '../users/users.module';
@@ -9,7 +10,12 @@ import { EmployeesModule } from '../employees/employees.module';
 import { OwnerSeedService } from './owner-seed.service';
 
 @Module({
-  imports: [UsersModule, ConfigModule, LoginHistoryModule, EmployeesModule],
+  imports: [
+    UsersModule,
+    ConfigModule,
+    LoginHistoryModule,
+    EmployeesModule,
+  ],
   controllers: [AuthController],
   providers: [AuthService, JwtAuthGuard, OwnerSeedService],
   exports: [AuthService, JwtAuthGuard],

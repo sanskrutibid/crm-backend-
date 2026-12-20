@@ -5,7 +5,6 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
 import { UserDocument } from '../users/schemas/user.schema';
@@ -43,7 +42,6 @@ export class AuthService {
     }
 
     const enteredName = name.trim().toLowerCase();
-
     const employeeName = `${employee.firstName} ${employee.lastName}`
       .trim()
       .toLowerCase();
@@ -61,7 +59,6 @@ export class AuthService {
     };
   }
 
-  // Sign up disabled
   async register(_registerDto: RegisterDto): Promise<any> {
     throw new ForbiddenException(
       'Sign up is disabled. Please contact the owner for your login details.',
@@ -74,12 +71,11 @@ export class AuthService {
   ) {
     const cleanEmail = loginDto.email.toLowerCase().trim();
 
-    // Owner emails from environment
     const owners = (
       this.configService.get<string>('OWNER_EMAILS') || ''
     )
       .split(',')
-      .map((e) => e.trim().toLowerCase())
+      .map((email) => email.trim().toLowerCase())
       .filter(Boolean);
 
     const isOwner = owners.includes(cleanEmail);
@@ -87,7 +83,7 @@ export class AuthService {
     let isPasswordValid = false;
     let user: UserDocument | null = null;
 
-    // OWNER LOGIN FIRST
+    // OWNER LOGIN
     if (isOwner) {
       user = await this.usersService.findByEmail(cleanEmail);
 
@@ -144,15 +140,11 @@ export class AuthService {
     }
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException(
-        'Invalid email or password',
-      );
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     if (!user) {
-      throw new UnauthorizedException(
-        'User account not found',
-      );
+      throw new UnauthorizedException('User account not found');
     }
 
     if (!user.isActive) {
