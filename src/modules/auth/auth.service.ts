@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   UnauthorizedException,
@@ -82,6 +81,8 @@ export class AuthService {
 
     let isPasswordValid = false;
     let user: UserDocument | null = null;
+    // [NEW] the employee record of the person who is logging in (null for the owner)
+    let loggedInEmployee: any = null;
 
     // OWNER LOGIN
     if (isOwner) {
@@ -122,6 +123,8 @@ export class AuthService {
       isPasswordValid =
         !!employee.password &&
         employee.password === loginDto.password;
+
+      loggedInEmployee = employee;
 
       if (isPasswordValid) {
         user = await this.usersService.findByEmail(cleanEmail);
@@ -164,15 +167,21 @@ export class AuthService {
       long: loginDto.long,
     });
 
+    // [NEW] For an employee the NAME always comes from his own employee record,
+    // and the email is always the one he typed to log in (his own id).
+    const displayFirstName = loggedInEmployee?.firstName || user.firstName;
+    const displayLastName =
+      loggedInEmployee ? (loggedInEmployee.lastName || '') : user.lastName;
+
     return {
       user: {
         id: user._id.toString(),
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        firstName: displayFirstName,
+        lastName: displayLastName,
         role: user.role,
         isOwner: this.usersService.isOwnerEmail(user.email),
-        tabAccess: await this.usersService.getTabAccess(user),
+        tabAccess: await this.usersService.getTabAccessWithAncestors(user),
       },
       accessToken: token,
     };

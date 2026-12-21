@@ -132,6 +132,113 @@ export class LocationsService implements OnModuleInit {
     return resultList.sort((a, b) => a.locality.localeCompare(b.locality));
   }
 
+  // ============================================================
+  // [NEW] AREAS BY PIN CODE
+  // Returns every area (post office name + custom areas saved by users)
+  // for a 6 digit Indian PIN, together with the state + city (district)
+  // so the UI can auto-fill State and City after the PIN is typed.
+  // ============================================================
+  async getAreasByPincode(pincode: string): Promise<{
+    pincode: string;
+    state: string;
+    city: string;
+    areas: string[];
+  }> {
+    const pin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
+    const empty = { pincode: pin, state: '', city: '', areas: [] as string[] };
+    if (pin.length !== 6) return empty;
+
+    let state = '';
+    let city = '';
+    const areas = new Set<string>();
+
+    // 1) offline dataset
+    try {
+      const pincodeData = require('india-pincode-lookup/pincodes.json');
+      const matches = pincodeData.filter((e: any) => e.pincode === Number(pin));
+      matches.forEach((m: any) => {
+        if (m.officeName) areas.add(String(m.officeName).trim());
+      });
+      if (matches.length) {
+        state = String(matches[0].stateName || matches[0].state || '').trim();
+        city = String(matches[0].districtName || matches[0].taluk || '').trim();
+      }
+    } catch (err) {
+      console.error('Offline pincode dataset failed:', err);
+    }
+
+    // 2) online fallback when the offline data has nothing
+    if (!areas.size) {
+      try {
+        const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data) && data[0]?.Status === 'Success' && Array.isArray(data[0]?.PostOffice)) {
+            data[0].PostOffice.forEach((po: any) => {
+              if (po?.Name) areas.add(String(po.Name).trim());
+            });
+            state = state || String(data[0].PostOffice[0]?.State || '').trim();
+            city = city || String(data[0].PostOffice[0]?.District || '').trim();
+          }
+        }
+      } catch (err) {
+        console.error('Online pincode lookup failed:', err);
+      }
+    }
+
+    // 3) areas saved permanently by users (the "Other" option)
+    const custom = await this.locationModel
+      .find({ pincode: pin })
+      .select({ locality: 1, city: 1, state: 1, _id: 0 })
+      .exec();
+    custom.forEach((c: any) => {
+      if (c.locality) areas.add(String(c.locality).trim());
+      state = state || c.state || '';
+      city = city || c.city || '';
+    });
+
+    return {
+      pincode: pin,
+      state,
+      city,
+      areas: [...areas].filter(Boolean).sort((a, b) => a.localeCompare(b)),
+    };
+  }
+
+  // ============================================================
+  // [NEW] SAVE A CUSTOM AREA PERMANENTLY
+  // Used by the "Other" option of the Area dropdown. Once saved the area
+  // is returned by getAreasByPincode() for every user, every time.
+  // ============================================================
+  async addCustomArea(dto: {
+    pincode: string;
+    area: string;
+    city?: string;
+    state?: string;
+  }): Promise<{ saved: boolean; area: string }> {
+    const pin = String(dto.pincode || '').replace(/\D/g, '').slice(0, 6);
+    const area = String(dto.area || '').trim().replace(/\s+/g, ' ');
+    if (pin.length !== 6 || !area) return { saved: false, area };
+
+    const escaped = area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const exists = await this.locationModel
+      .findOne({ pincode: pin, locality: new RegExp(`^${escaped}$`, 'i') })
+      .exec();
+    if (exists) return { saved: false, area: exists.locality };
+
+    await this.locationModel.create({
+      countryCode: '+91',
+      countryIso: 'IN',
+      countryName: 'India',
+      city: String(dto.city || '').trim() || 'Unknown',
+      pincode: pin,
+      locality: area,
+      state: String(dto.state || '').trim(),
+      isCustom: true,
+    });
+    return { saved: true, area };
+  }
+
   async validatePincode(
     countryIso: string,
     city: string,

@@ -74,6 +74,40 @@ export class Employee {
   @Prop({ trim: true, default: '' })
   pincode?: string;
 
+  // ===== [NEW] Structured current address (Location section) =====
+  @Prop({ trim: true, default: '' })
+  addressLine1?: string;
+
+  @Prop({ trim: true, default: '' })
+  addressLine2?: string;
+
+  // Area / locality (location field already exists in older records)
+  @Prop({ trim: true, default: '' })
+  area?: string;
+
+  @Prop({ trim: true, default: '' })
+  landmark?: string;
+
+  // true => permanent address is same as the address above
+  @Prop({ default: true })
+  sameAsPermanent?: boolean;
+
+  // ===== [NEW] Permanent address (only used when sameAsPermanent = false) =====
+  @Prop({ trim: true, default: '' })
+  permanentPincode?: string;
+
+  @Prop({ trim: true, default: '' })
+  permanentState?: string;
+
+  @Prop({ trim: true, default: '' })
+  permanentCity?: string;
+
+  @Prop({ trim: true, default: '' })
+  permanentAddressLine1?: string;
+
+  @Prop({ trim: true, default: '' })
+  permanentAddressLine2?: string;
+
   // Employment Info
   @Prop({ required: true, trim: true })
   department: string;

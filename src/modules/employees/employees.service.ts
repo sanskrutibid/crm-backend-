@@ -154,9 +154,32 @@ export class EmployeesService {
     return `EMP${String(nextIdNumber).padStart(3, '0')}`;
   }
 
+  // ============================================================
+  // [NEW] An employee must NEVER use the owner's email.
+  // (Browser auto-fill used to put the owner's email in the form, which made
+  //  the employee "login as the owner".)
+  // ============================================================
+  private assertNotOwnerEmail(email?: string): void {
+    const clean = String(email || '').toLowerCase().trim();
+    if (clean && this.usersService.isOwnerEmail(clean)) {
+      throw new BadRequestException(
+        `"${clean}" is the owner's own login email. Please enter the employee's own email id.`,
+      );
+    }
+  }
+
   async create(
     createEmployeeDto: CreateEmployeeDto,
   ): Promise<EmployeeDocument> {
+    this.assertNotOwnerEmail(createEmployeeDto.officialEmail);
+    this.assertNotOwnerEmail(createEmployeeDto.personalEmail);
+
+    // [NEW] emails are always saved trimmed + lowercase so the employee can log in with them
+    if (createEmployeeDto.officialEmail)
+      createEmployeeDto.officialEmail = createEmployeeDto.officialEmail.trim().toLowerCase();
+    if (createEmployeeDto.personalEmail)
+      createEmployeeDto.personalEmail = createEmployeeDto.personalEmail.trim().toLowerCase();
+
     if (
       createEmployeeDto.password &&
       createEmployeeDto.confirmPassword &&
@@ -476,6 +499,12 @@ export class EmployeesService {
     id: string,
     updateEmployeeDto: UpdateEmployeeDto,
   ): Promise<EmployeeDocument> {
+    // [NEW] keep emails trimmed + lowercase on edit as well
+    if (updateEmployeeDto.officialEmail)
+      updateEmployeeDto.officialEmail = updateEmployeeDto.officialEmail.trim().toLowerCase();
+    if (updateEmployeeDto.personalEmail)
+      updateEmployeeDto.personalEmail = updateEmployeeDto.personalEmail.trim().toLowerCase();
+
     const employee =
       await this.findOne(id);
 
@@ -484,6 +513,20 @@ export class EmployeesService {
 
     const oldOfficialEmail =
       employee.officialEmail;
+
+    // [NEW] owner's email can never be given to an employee
+    if (
+      updateEmployeeDto.officialEmail &&
+      updateEmployeeDto.officialEmail.toLowerCase().trim() !== (oldOfficialEmail || '')
+    ) {
+      this.assertNotOwnerEmail(updateEmployeeDto.officialEmail);
+    }
+    if (
+      updateEmployeeDto.personalEmail &&
+      updateEmployeeDto.personalEmail.toLowerCase().trim() !== (oldPersonalEmail || '')
+    ) {
+      this.assertNotOwnerEmail(updateEmployeeDto.personalEmail);
+    }
 
     if (updateEmployeeDto.personalEmail) {
       const emailLower =
@@ -652,46 +695,68 @@ export class EmployeesService {
           }
         }
 
-        if (existingUser) {
+        // [CHANGED] The login account of the OWNER is never touched/renamed by an
+        // employee edit. Each employee keeps his own login account (his own email).
+        const userForNewEmail =
+          await this.usersService.findByEmail(newEmailToUse);
+
+        const oldUserIsOwner =
+          !!existingUser &&
+          this.usersService.isOwnerEmail(existingUser.email);
+
+        if (
+          existingUser &&
+          !oldUserIsOwner &&
+          (!userForNewEmail ||
+            userForNewEmail._id.toString() === existingUser._id.toString())
+        ) {
+          // normal case: same person, maybe new email / name / password
           await this.usersService.update(
             existingUser._id.toString(),
             {
               email: newEmailToUse,
 
-              firstName:
-                saved.firstName,
+              firstName: saved.firstName,
 
-              lastName:
-                saved.lastName || '',
+              lastName: saved.lastName || '',
 
-              // [CHANGED] role yahan overwrite nahi hota - role sirf owner
+              // role yahan overwrite nahi hota - role sirf owner
               // Admin Access screen se assign karta hai.
 
-              isActive:
-                saved.status === 'Active',
+              isActive: saved.status === 'Active',
 
               ...(updateEmployeeDto.password
-                ? {
-                    password:
-                      updateEmployeeDto.password,
-                  }
+                ? { password: updateEmployeeDto.password }
                 : {}),
             },
           );
+        } else if (userForNewEmail) {
+          // an account already exists for the new email -> just refresh its details
+          if (!this.usersService.isOwnerEmail(userForNewEmail.email)) {
+            await this.usersService.update(
+              userForNewEmail._id.toString(),
+              {
+                firstName: saved.firstName,
+                lastName: saved.lastName || '',
+                isActive: saved.status === 'Active',
+                ...(updateEmployeeDto.password
+                  ? { password: updateEmployeeDto.password }
+                  : {}),
+              },
+            );
+          }
         } else {
+          // no account for this email yet -> create a fresh one for this employee
           await this.usersService.create({
             email: newEmailToUse,
 
-            firstName:
-              saved.firstName,
+            firstName: saved.firstName,
 
-            lastName:
-              saved.lastName || '',
+            lastName: saved.lastName || '',
 
             role: userRole,
 
-            isActive:
-              saved.status === 'Active',
+            isActive: saved.status === 'Active',
 
             password:
               updateEmployeeDto.password ||
@@ -792,5 +857,52 @@ export class EmployeesService {
     return this.update(id, {
       status: cleanStatus,
     });
+  }
+
+  // ============================================================
+  // [NEW] WORK LOCATION  (On Job / Off Job)
+  // Only the owner can change it (controller uses OwnerGuard).
+  // Employees can only READ their own value (getMyWorkLocation).
+  // ============================================================
+  static readonly WORK_LOCATIONS = ['On Job', 'Off Job'];
+
+  /** Purani values (Office / Work From Home) ko naye naam par map karta hai. */
+  static normalizeWorkLocation(value?: string): string {
+    const v = String(value || '').trim().toLowerCase();
+    if (v === 'off job' || v === 'work from home') return 'Off Job';
+    return 'On Job';
+  }
+
+  async updateWorkLocation(
+    id: string,
+    workLocation: string,
+  ): Promise<EmployeeDocument> {
+    const clean = String(workLocation || '').trim();
+    const match = EmployeesService.WORK_LOCATIONS.find(
+      (w) => w.toLowerCase() === clean.toLowerCase(),
+    );
+    if (!match) {
+      throw new BadRequestException(
+        `Work location must be one of: ${EmployeesService.WORK_LOCATIONS.join(', ')}`,
+      );
+    }
+    const employee = await this.findOne(id);
+    employee.workLocation = match;
+    return employee.save();
+  }
+
+  async getMyWorkLocation(email: string): Promise<{
+    employeeId: string;
+    workLocation: string;
+  }> {
+    const employee = await this.findOneByEmail(email || '');
+    if (!employee) {
+      // owner / admin accounts that are not employees -> treated as On Job
+      return { employeeId: '', workLocation: 'On Job' };
+    }
+    return {
+      employeeId: employee.employeeId,
+      workLocation: EmployeesService.normalizeWorkLocation(employee.workLocation),
+    };
   }
 }

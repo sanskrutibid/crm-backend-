@@ -1,0 +1,29 @@
+[
+  {
+    "_id": "6b28e88ae37ee41451cfd703",
+    "contactId": "6b2820afd93e94278e7a2c88",
+    "launchDate": "2026-06-02",
+    "projectName": "sfdg",
+    "reraNumber": "cscc",
+    "lockingDuration": 0,
+    "areaUnit": "Sq.Ft",
+    "propertyType": "Commercial",
+    "bhkConfigurations": [],
+    "commencementCertificate": false,
+    "occupancyCertificate": false,
+    "amenities": [],
+    "city": "Nagpur",
+    "locality": "darampeth",
+    "pinCode": "440027",
+    "possession": "Immediately",
+    "branch": "Global Team",
+    "featuredProject": true,
+    "visibility": "Branch",
+    "status": "Available",
+    "documents": [],
+    "images": [],
+    "createdAt": "2026-12-21T08:51:22.620Z",
+    "updatedAt": "2026-12-21T08:51:22.620Z",
+    "__v": 0
+  }
+]

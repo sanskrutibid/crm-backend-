@@ -6,6 +6,8 @@ import {
   IsEmail,
   IsDateString,
   IsEnum,
+  IsBoolean,
+  IsIn,
   MinLength,
   Matches,
 } from 'class-validator';
@@ -107,6 +109,57 @@ export class CreateEmployeeDto {
   @IsString()
   pincode?: string;
 
+  // ===== [NEW] Structured address =====
+  @ApiPropertyOptional({ example: 'Flat 12, Shanti Apartments', description: 'Address line 1' })
+  @IsOptional()
+  @IsString()
+  addressLine1?: string;
+
+  @ApiPropertyOptional({ example: 'Near City Mall', description: 'Address line 2' })
+  @IsOptional()
+  @IsString()
+  addressLine2?: string;
+
+  @ApiPropertyOptional({ example: 'Dhantoli', description: 'Area / locality' })
+  @IsOptional()
+  @IsString()
+  area?: string;
+
+  @ApiPropertyOptional({ example: 'Opposite Bus Stand', description: 'Landmark' })
+  @IsOptional()
+  @IsString()
+  landmark?: string;
+
+  @ApiPropertyOptional({ example: true, description: 'Permanent address same as current address' })
+  @IsOptional()
+  @IsBoolean()
+  sameAsPermanent?: boolean;
+
+  @ApiPropertyOptional({ example: '440012', description: 'Permanent address PIN' })
+  @IsOptional()
+  @IsString()
+  permanentPincode?: string;
+
+  @ApiPropertyOptional({ example: 'Maharashtra', description: 'Permanent address state' })
+  @IsOptional()
+  @IsString()
+  permanentState?: string;
+
+  @ApiPropertyOptional({ example: 'Nagpur', description: 'Permanent address city' })
+  @IsOptional()
+  @IsString()
+  permanentCity?: string;
+
+  @ApiPropertyOptional({ example: 'House 4', description: 'Permanent address line 1' })
+  @IsOptional()
+  @IsString()
+  permanentAddressLine1?: string;
+
+  @ApiPropertyOptional({ example: 'Ward 2', description: 'Permanent address line 2' })
+  @IsOptional()
+  @IsString()
+  permanentAddressLine2?: string;
+
   // Employment Info
   @ApiProperty({ example: 'IT', description: 'Department' })
   @IsNotEmpty({ message: 'Department is required' })
@@ -133,7 +186,7 @@ export class CreateEmployeeDto {
   @IsString()
   employmentType: string;
 
-  @ApiPropertyOptional({ example: 'Nagpur Office', description: 'Work Location' })
+  @ApiPropertyOptional({ example: 'On Job', enum: ['On Job', 'Off Job'], description: 'Work Location (only the owner can set / change it)' })
   @IsOptional()
   @IsString()
   workLocation?: string;

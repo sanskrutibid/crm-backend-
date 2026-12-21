@@ -44,6 +44,15 @@ export class UsersService {
     return newUser.save();
   }
 
+  /** Designation ke naam wala role dhoondo (capital/small ka farak nahi) */
+  async findRoleNameForDesignation(designation: string): Promise<string | null> {
+    const clean = (v: string) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const target = clean(designation);
+    if (!target) return null;
+    const roles = await this.rolesService.findAll();
+    return roles.find((r) => clean(r.name) === target)?.name ?? null;
+  }
+
   async findAll(): Promise<any[]> {
     const users = await this.userModel.find().exec();
     const results: any[] = [];
@@ -154,13 +163,23 @@ export class UsersService {
     return this.rolesService.getAccessByName(user.role);
   }
 
+  /**
+   * [NEW] DB se fresh access + ancestors ('data', 'data.leads' ...).
+   * Sidebar / menu group-level ids se tab dikhata hai (e.g. 'data.leads', 'dashboard.todo'),
+   * isliye login aur me/access dono ko SAME (ancestors ke saath) list milni chahiye.
+   */
+  async getTabAccessWithAncestors(user: UserDocument | null): Promise<string[]> {
+    return this.withAncestors(await this.getTabAccessFresh(user));
+  }
+
   /** Logged-in user ka fresh access (frontend har refresh par lata hai). */
   async getMyAccess(email: string) {
     const user = await this.findByEmail(email);
     return {
       isOwner: this.isOwnerEmail(email),
       role: user?.role || '',
-      tabAccess: await this.getTabAccessFresh(user),
+      // [CHANGED] ancestors ke saath - pehle bina ancestors ke aati thi, isliye employee ke tabs gayab ho jaate the
+      tabAccess: await this.getTabAccessWithAncestors(user),
     };
   }
 
@@ -221,6 +240,8 @@ export class UsersService {
       user.role = role.name;
     }
     await user.save();
+    // designation aur role hamesha same rahein
+    await this.employeeModel.updateOne({ _id: emp._id }, { designation: role.name }).exec();
 
     return { employeeId: emp.employeeId, role: user.role, tabAccess: await this.getTabAccessFresh(user) };
   }

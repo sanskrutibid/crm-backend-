@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { LocationsService } from './locations.service';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
@@ -45,5 +45,25 @@ export class LocationsController {
       city || '',
       pincode || '',
     );
+  }
+
+  // [NEW] GET /locations/areas?pincode=440012
+  // -> { pincode, state, city, areas: [...] }   (used to auto-fill State/City/Area)
+  @Get('areas')
+  @ApiOperation({ summary: 'Get state, city and areas for a PIN code' })
+  @ResponseMessage('Areas retrieved successfully')
+  async getAreas(@Query('pincode') pincode: string) {
+    return this.locationsService.getAreasByPincode(pincode || '');
+  }
+
+  // [NEW] POST /locations/areas  { pincode, area, city?, state? }
+  // -> saves a manually typed area permanently (the "Other" option)
+  @Post('areas')
+  @ApiOperation({ summary: 'Add a custom area permanently for a PIN code' })
+  @ResponseMessage('Area saved successfully')
+  async addArea(
+    @Body() body: { pincode: string; area: string; city?: string; state?: string },
+  ) {
+    return this.locationsService.addCustomArea(body);
   }
 }

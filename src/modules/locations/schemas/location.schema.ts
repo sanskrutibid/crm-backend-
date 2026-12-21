@@ -32,6 +32,14 @@ export class Location {
 
   @Prop({ required: true, trim: true })
   locality: string; // e.g. "Dhantoli"
+
+  // [NEW] State of the area (auto-filled from PIN lookup)
+  @Prop({ trim: true, default: '' })
+  state?: string;
+
+  // [NEW] true => area was added manually by a user via the "Other" option
+  @Prop({ default: false })
+  isCustom?: boolean;
 }
 
 export const LocationSchema = SchemaFactory.createForClass(Location);

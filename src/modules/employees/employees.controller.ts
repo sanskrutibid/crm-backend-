@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { EmployeesService } from './employees.service';
@@ -37,6 +38,16 @@ export class EmployeesController {
   @ResponseMessage('Employees retrieved successfully')
   async findAll() {
     return this.employeesService.findAll();
+  }
+
+  // [NEW] Employee reads ONLY his own work location (read-only).
+  // Must stay above @Get(':id').
+  @Get('me/work-location')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Logged-in employee: read own work location' })
+  @ResponseMessage('Work location retrieved successfully')
+  async getMyWorkLocation(@Req() req: any) {
+    return this.employeesService.getMyWorkLocation(req.user?.email);
   }
 
   @Get('next-id')
@@ -97,6 +108,18 @@ export class EmployeesController {
     }
 
     return this.employeesService.update(id, dto);
+  }
+
+  // [NEW] ONLY the owner can set On Job / Off Job for an employee.
+  @Put(':id/work-location')
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @ApiOperation({ summary: 'Owner only: set employee work location' })
+  @ResponseMessage('Work location updated successfully')
+  async updateWorkLocation(
+    @Param('id') id: string,
+    @Body('workLocation') workLocation: string,
+  ) {
+    return this.employeesService.updateWorkLocation(id, workLocation);
   }
 
   @Put(':id/status')
